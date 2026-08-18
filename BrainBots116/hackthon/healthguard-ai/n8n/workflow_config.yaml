@@ -1,0 +1,84 @@
+# HealthGuard AI n8n Workflow — Import Configuration
+
+# This file documents the n8n workflow structure.
+# Import the JSON below into your n8n instance.
+
+workflow_name: "HealthGuard AI Health Monitor"
+version: "1.0.0"
+trigger: "webhook"
+
+# Workflow JSON (import into n8n via Settings > Import Workflow)
+workflow_json: |
+  {
+    "name": "HealthGuard AI Health Monitor",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "healthguard-webhook",
+          "responseMode": "responseNode",
+          "options": {}
+        },
+        "id": "webhook-trigger",
+        "name": "HealthGuard Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "position": [240, 300]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "string": [
+              {
+                "value1": "={{ $json.priority }}",
+                "operation": "equal",
+                "value2": "critical"
+              }
+            ]
+          }
+        },
+        "id": "if-critical",
+        "name": "Is Critical?",
+        "type": "n8n-nodes-base.if",
+        "position": [460, 300]
+      },
+      {
+        "parameters": {
+          "fromEmail": "healthguard@yourdomain.com",
+          "toEmail": "user@yourdomain.com",
+          "subject": "🚨 HealthGuard CRITICAL Alert - Score: {{ $json.health_score }}",
+          "text": "Critical health alert detected!\n\nHealth Score: {{ $json.health_score }}/100\nEvent: {{ $json.event_type }}\nMessage: {{ $json.message }}\n\nTimestamp: {{ $json.timestamp }}\n\nPlease take immediate action.",
+          "options": {}
+        },
+        "id": "send-email-critical",
+        "name": "Send Critical Email",
+        "type": "n8n-nodes-base.emailSend",
+        "position": [680, 200]
+      },
+      {
+        "parameters": {
+          "fromEmail": "healthguard@yourdomain.com",
+          "toEmail": "user@yourdomain.com",
+          "subject": "HealthGuard Health Update - {{ $json.event_type }}",
+          "text": "Health Update\n\nEvent: {{ $json.event_type }}\nScore: {{ $json.health_score }}/100\nMessage: {{ $json.message }}\n\nTimestamp: {{ $json.timestamp }}",
+          "options": {}
+        },
+        "id": "send-email-normal",
+        "name": "Send Normal Email",
+        "type": "n8n-nodes-base.emailSend",
+        "position": [680, 400]
+      }
+    ],
+    "connections": {
+      "HealthGuard Webhook": {
+        "main": [
+          [{"node": "Is Critical?", "type": "main", "index": 0}]
+        ]
+      },
+      "Is Critical?": {
+        "main": [
+          [{"node": "Send Critical Email", "type": "main", "index": 0}],
+          [{"node": "Send Normal Email", "type": "main", "index": 0}]
+        ]
+      }
+    }
+  }
